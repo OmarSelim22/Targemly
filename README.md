@@ -1,8 +1,19 @@
+<p align="center"><img src="assets/logo.png" width="180" alt="Targemly logo"></p>
+
 # ترجملي — Targemly 🎮
 
 **ترجمة فورية للعربي فوق الألعاب.** بتلعب لعبة حواراتها إنجليزي ومفيهاش عربي؟ حدّد منطقة الحوار مرة واحدة، وترجملي هيترجم كل حوار جديد لوحده ويعرضه فوق اللعبة — من غير ما تطلع منها.
 
 **Real-time Arabic translation overlay for games.** Pick the dialogue box once and Targemly continuously OCRs it, translates every new line to Arabic, and shows it in a floating overlay — without leaving your game.
+
+
+## صور من المشروع | Screenshots
+
+![الترجمة فوق اللعبة](docs/screenshots/overlay.png)
+
+![الإعدادات](docs/screenshots/settings.png)
+
+![سجل الترجمات](docs/screenshots/history.png)
 
 ---
 

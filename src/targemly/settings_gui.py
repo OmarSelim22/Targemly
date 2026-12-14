@@ -6,11 +6,12 @@ from tkinter import colorchooser, messagebox, ttk
 
 from .config import (OCR_LANGUAGES, SOURCE_LANGUAGES, TARGET_LANGUAGES,
                      Config)
+from . import theme
 from .history import HistoryStore
 
-_BG = "#0b1020"
-_FG = "#ffffff"
-_ACCENT = "#22d3ee"
+_BG = theme.BG
+_FG = theme.FG
+_ACCENT = theme.CYAN
 
 HOTKEY_LABELS = [
     ("hotkey_region", "تحديد منطقة وترجمتها"),
@@ -31,13 +32,30 @@ def _style(win: tk.Toplevel):
     except tk.TclError:
         pass
     style.configure(".", background=_BG, foreground=_FG,
-                    fieldbackground="#131a30", font=("Segoe UI", 10))
-    style.configure("TCombobox", fieldbackground="#131a30",
-                    background="#131a30", foreground=_FG)
-    style.configure("TButton", background="#131a30", foreground=_FG)
+                    fieldbackground=theme.SURFACE, font=(theme.FONT, 11))
+    style.configure("TFrame", background=_BG)
+    style.configure("TLabel", background=_BG, foreground=_FG)
+    style.configure("TCombobox", fieldbackground=theme.SURFACE,
+                    background=theme.SURFACE, foreground=_FG, padding=6)
+    style.configure("TEntry", fieldbackground=theme.SURFACE,
+                    foreground=_FG, padding=6)
+    style.configure("TSpinbox", fieldbackground=theme.SURFACE,
+                    foreground=_FG, padding=6)
+    style.configure("TButton", background=theme.SURFACE_2, foreground=_FG,
+                    padding=(14, 8), borderwidth=0, focusthickness=0)
+    style.map("TButton", background=[("active", theme.BORDER)])
+    style.configure("Accent.TButton", background=theme.CYAN,
+                    foreground="#06202b", font=(theme.FONT, 11, "bold"))
+    style.map("Accent.TButton", background=[("active", theme.PURPLE)])
     style.configure("TCheckbutton", background=_BG, foreground=_FG)
-    style.configure("TLabelframe", background=_BG, foreground=_ACCENT)
-    style.configure("TLabelframe.Label", background=_BG, foreground=_ACCENT)
+    style.configure("TLabelframe", background=_BG, foreground=_ACCENT,
+                    bordercolor=theme.BORDER, relief="solid", borderwidth=1)
+    style.configure("TLabelframe.Label", background=_BG, foreground=_ACCENT,
+                    font=(theme.FONT, 12, "bold"))
+    style.configure("Header.TLabel", background=_BG, foreground=_FG,
+                    font=(theme.FONT, 20, "bold"))
+    style.configure("Sub.TLabel", background=_BG, foreground=theme.MUTED,
+                    font=(theme.FONT, 11))
 
 
 class SettingsWindow:
@@ -61,8 +79,12 @@ class SettingsWindow:
 
     def _build(self):
         cfg = self.cfg
-        frame = ttk.Frame(self.win, padding=12)
+        frame = ttk.Frame(self.win, padding=18)
         frame.pack(fill="both", expand=True)
+        ttk.Label(frame, text="ترجملي — الإعدادات",
+                  style="Header.TLabel").pack(anchor="e")
+        ttk.Label(frame, text="ظبط اللغات والشكل والاختصارات على مزاجك",
+                  style="Sub.TLabel").pack(anchor="e", pady=(2, 12))
         frame.columnconfigure(0, weight=1)
 
         lang_box = ttk.LabelFrame(frame, text="اللغات | Languages", padding=8)
@@ -191,7 +213,7 @@ class SettingsWindow:
 
         buttons = ttk.Frame(frame)
         buttons.pack(fill="x", pady=8)
-        ttk.Button(buttons, text="حفظ وتطبيق", command=self._save).pack(
+        ttk.Button(buttons, text="حفظ وتطبيق", style="Accent.TButton", command=self._save).pack(
             side="right", padx=4)
         ttk.Button(buttons, text="إلغاء", command=self.win.destroy).pack(
             side="right", padx=4)
@@ -248,7 +270,11 @@ class HistoryWindow:
         self.win.geometry("720x520")
         _style(self.win)
 
-        top = ttk.Frame(self.win, padding=8)
+        ttk.Label(self.win, text="سجل الترجمات",
+                  style="Header.TLabel").pack(anchor="e", padx=16, pady=(14, 2))
+        ttk.Label(self.win, text="كل ترجمة عدت عليك، دوس عليها تنسخها",
+                  style="Sub.TLabel").pack(anchor="e", padx=16)
+        top = ttk.Frame(self.win, padding=12)
         top.pack(fill="x")
         self._query = tk.StringVar()
         entry = ttk.Entry(top, textvariable=self._query)
@@ -258,7 +284,7 @@ class HistoryWindow:
             side="left", padx=4)
         self._query.trace_add("write", lambda *_a: self._refresh())
 
-        self.text = tk.Text(self.win, bg="#131a30", fg=_FG, wrap="word",
+        self.text = tk.Text(self.win, bg=theme.SURFACE, fg=_FG, wrap="word",
                             font=("Segoe UI", 11), padx=10, pady=10)
         self.text.pack(fill="both", expand=True, padx=8, pady=8)
         self.text.configure(state="disabled")
