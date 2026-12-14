@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "targemly"
+version = "0.1.0"
+description = "ترجملي — Real-time Arabic translation overlay for games"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = ["Pillow>=10.0", "mss>=9.0", "pytesseract>=0.3.10", "deep-translator>=1.11", "keyboard>=0.13.5"]
+
+[project.scripts]
+targemly = "targemly.app:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
