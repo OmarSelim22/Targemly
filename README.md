@@ -1,31 +1,35 @@
 # ترجملي — Targemly 🎮
 
-**ترجمة فورية للعربي فوق الألعاب.** بتلعب لعبة حواراتها إنجليزي ومفيهاش عربي؟ دوس اختصار، حدّد الحوار، وترجملي هيقرأ النص ويترجمه ويعرضه فوق اللعبة على طول — من غير ما تطلع منها.
+**ترجمة فورية للعربي فوق الألعاب.** بتلعب لعبة حواراتها إنجليزي ومفيهاش عربي؟ حدّد منطقة الحوار مرة واحدة، وترجملي هيترجم كل حوار جديد لوحده ويعرضه فوق اللعبة — من غير ما تطلع منها.
 
-**Real-time Arabic translation overlay for games.** Press a hotkey, select the dialogue, and Targemly OCRs it, translates it to Arabic, and shows it in a floating overlay — without leaving your game.
+**Real-time Arabic translation overlay for games.** Pick the dialogue box once and Targemly continuously OCRs it, translates every new line to Arabic, and shows it in a floating overlay — without leaving your game.
 
 ---
 
-## الفكرة | The idea
+## المميزات | Features (v1.0)
 
-ملايين الجيمرز العرب بيلعبوا ألعاب قصصية عظيمة وبيفوتهم نص الحوار. ترجملي بيحل ده بضغطة واحدة:
-
-1. **Ctrl+Shift+T** — حدّد منطقة الحوار بالماوس
-2. البرنامج يلتقط المنطقة، يقرأ النص بـ OCR، ويترجمه للعربي
-3. الترجمة تظهر في كارت شفاف فوق اللعبة (RTL، قابل للسحب، كليك يمين للإخفاء)
-
-## المميزات | Features
-
-- 🎯 تحديد منطقة أو ترجمة الشاشة كلها باختصار لوحة مفاتيح عالمي
-- 🪟 Overlay شفاف فوق اللعبة (Always-on-top) بشكل نضيف ودعم RTL كامل
-- ⚡ كاش ترجمة — الجمل المتكررة بتظهر لحظيًا
-- 🧹 تنظيف ذكي لنص الـ OCR (سطور ملفوفة، رموز وهمية)
-- ⚙️ إعدادات JSON: اختصارات، حجم خط، شفافية، لغات
+- 🔁 **ترجمة تلقائية مستمرة** — حدّد منطقة الحوار مرة، وكل نص جديد يتترجم لوحده (مع Debounce عشان الحوار اللي لسه بيتكتب، وكاش عشان المتكرر يظهر لحظيًا)
+- 🎯 ترجمة فورية لمنطقة محددة أو الشاشة كلها باختصار لوحة مفاتيح عالمي
+- 🪟 Overlay شفاف فوق اللعبة (Always-on-top)، RTL كامل، قابل للسحب ومكانه بيتحفظ
+- ⚙️ **واجهة إعدادات كاملة**: لغة المصدر/الهدف، لغة OCR، حجم الخط، الشفافية، الألوان، مكان الكارت، والاختصارات — كلها قابلة للتعديل وبتتحفظ
+- 🕘 **سجل ترجمات** محفوظ مع بحث، ودوسة تنسخ الترجمة
+- 🔔 أيقونة System Tray بقائمة سريعة (إظهار/إخفاء، ترجمة تلقائية، إعدادات، سجل، خروج)
+- 👁️ OCR محسّن: تكبير، تباين، عكس ألوان صناديق الحوار الغامقة، واختيار لغة OCR (إنجليزي/ياباني/كوري/صيني...)
+- 💾 كاش ترجمة دائم على القرص + إعادة محاولة تلقائية لو النت قطع + ترجمة جمل متعددة
 - 🛡️ مبيقعش: لو Tesseract أو النت مش موجودين، بيقولك المشكلة وحلها بدل ما ينهار
 
-## التشغيل على Windows | Run on Windows
+## جرّبه على لعبة | Try it on a game
 
-المتطلبات: Python 3.10+ و [Tesseract OCR](https://github.com/UB-Mannheim/tesseract/wiki) (ثبّته بالإعدادات الافتراضية وترجملي هيلاقيه لوحده).
+1. ثبّت **Tesseract OCR** من https://github.com/UB-Mannheim/tesseract/wiki (الإعدادات الافتراضية؛ علّم على لغات إضافية لو لعبتك ياباني/كوري).
+2. نزّل `Targemly.exe` من تبويب **Actions** في الـ Repo (أحدث Build → Artifact اسمه `Targemly-Windows`) أو من **Releases**، أو شغّله من الكود (تحت).
+3. خلّي اللعبة **Borderless Windowed** (مش Fullscreen حصري) عشان الـ Overlay يظهر فوقها.
+4. شغّل ترجملي، وبعدين دوس **Ctrl+Shift+A** وحدّد صندوق الحوار بالماوس.
+5. العب عادي — كل حوار جديد هيظهر مترجم فوق اللعبة لوحده. للإيقاف دوس **Ctrl+Shift+A** تاني.
+6. لو الاختصارات ما اشتغلتش جوه اللعبة، شغّل ترجملي **كمسؤول** (Right-click → Run as administrator).
+
+## التشغيل من الكود على Windows | Run from source
+
+المتطلبات: Python 3.10+ و Tesseract OCR (فوق).
 
 ```bat
 git clone https://github.com/OmarSelim22/Targemly.git
@@ -36,35 +40,54 @@ pip install -r requirements.txt
 py -m targemly
 ```
 
-> لو `py -m targemly` مقالش حاجة، شغّل من جوه فولدر المشروع بعد تفعيل الـ venv، أو ثبّت الحزمة: `pip install -e .` وبعدين `targemly`.
+> لو `py -m targemly` مقالش حاجة، اتأكد إنك مفعّل الـ venv وجوه فولدر المشروع، أو ثبّت الحزمة: `pip install -e .` وبعدين `targemly`.
+
+## بناء EXE | Build the EXE
+
+- **محليًا**: دوس مرتين على `build_exe.bat` — هيطلع `dist\Targemly.exe`.
+- **تلقائيًا**: كل Push على `main` بيشغّل GitHub Actions على Windows ويرفع `Targemly.exe` كـ Artifact، وكل Tag بصيغة `v*` بينشره في Release.
+
+> ملحوظة: الـ EXE مش بيضمّن Tesseract — لازم يتثبت لوحده (خطوة 1 فوق).
 
 ## الاختصارات | Hotkeys
 
 | الاختصار | الوظيفة |
 |---|---|
-| `Ctrl+Shift+T` | تحديد منطقة وترجمتها |
+| `Ctrl+Shift+A` | تشغيل/إيقاف الترجمة التلقائية المستمرة |
+| `Ctrl+Shift+T` | تحديد منطقة وترجمتها مرة واحدة |
 | `Ctrl+Shift+Y` | ترجمة الشاشة كلها |
 | `Ctrl+Shift+H` | إظهار/إخفاء الـ Overlay |
+| `Ctrl+Shift+S` | الإعدادات |
+| `Ctrl+Shift+G` | سجل الترجمات |
 | `Ctrl+Shift+Q` | خروج |
 | كليك يمين على الكارت | إخفاء |
-| سحب الكارت | نقله لأي مكان |
+| سحب الكارت | نقله (المكان بيتحفظ) |
 
-## الإعدادات | Configuration
+كل الاختصارات قابلة للتعديل من الإعدادات.
 
-أول تشغيل بيستخدم إعدادات افتراضية. عدّل `~/.targemly/config.json` (في Windows: `C:\Users\<اسمك>\.targemly\config.json`) لتغيير الاختصارات وحجم الخط والشفافية ولغة المصدر/الهدف.
+## الإعدادات والبيانات | Settings & data
+
+من واجهة الإعدادات (`Ctrl+Shift+S`) أو ملف `C:\Users\<اسمك>\.targemly\config.json`.
+الكاش والسجل بيتحفظوا في نفس الفولدر: `translation_cache.json` و `history.json`.
 
 ## هيكل المشروع | Project structure
 
 ```
 src/targemly/
-  app.py        # Hotkeys + pipeline (capture → OCR → translate → overlay)
-  capture.py    # Screen capture (mss, Pillow fallback)
-  ocr.py        # Tesseract OCR with friendly fallback
-  translate.py  # Google translation + LRU cache
-  overlay.py    # Transparent overlay + region selector (tkinter)
-  config.py     # JSON config with validation
-  textutil.py   # OCR text cleanup
-tests/          # pytest suite
+  app.py           # Hotkeys + tray + pipeline + auto-mode wiring
+  watcher.py       # Continuous watcher: change detection + debounce
+  capture.py       # Screen capture (mss, Pillow fallback)
+  ocr.py           # Tesseract OCR + preprocessing + friendly errors
+  translate.py     # Translation + disk cache + retries + chunking
+  overlay.py       # Transparent overlay + region selector (tkinter)
+  settings_gui.py  # Settings + History windows
+  history.py       # Persistent translation history
+  tray.py          # System tray icon (pystray, graceful fallback)
+  config.py        # JSON config with validation
+  textutil.py      # OCR text cleanup
+tests/             # pytest suite
+.github/workflows/ # Windows EXE build (PyInstaller)
+build_exe.bat      # Local EXE build on Windows
 ```
 
 ## الاختبارات | Tests
@@ -74,21 +97,18 @@ pip install -r requirements-dev.txt
 py -m pytest
 ```
 
+## ملحوظات مهمة | Notes
+
+- الـ Overlay بيشتغل أحسن مع **Borderless Windowed**؛ الـ Fullscreen الحصري ممكن يخفيه.
+- ترجملي بيقرأ الشاشة بس — مبيعدّلش في ملفات اللعبة ولا ذاكرتها، فهو مش Cheat. بس راجع قوانين أي لعبة أونلاين تنافسية قبل الاستخدام.
+- الترجمة محتاجة نت (Google Translate عبر deep-translator، من غير API key).
+
 ## Roadmap
 
-- [ ] ترجمة تلقائية مستمرة لمنطقة ثابتة (Subtitle box watcher)
-- [ ] دعم لغات مصدر أكتر (ياباني/كوري) بحزم Tesseract إضافية
+- [ ] دعم ترجمة صوتية (Speech-to-text) للحوارات المنطوقة
+- [ ] بروفايلات مناطق محفوظة لكل لعبة
 - [ ] محرك OCR بديل (EasyOCR) من غير تثبيت خارجي
-- [ ] نسخة `.exe` جاهزة بـ PyInstaller
-- [ ] إعدادات من واجهة رسومية بدل JSON
-- [ ] ترجمة صوتية (Speech-to-text) للحوارات المنطوقة
-
-## ملحوظات | Notes
-
-- الـ Overlay بيشتغل أحسن مع اللعبة في وضع **Borderless Windowed**؛ وضع Fullscreen الحقيقي ممكن يخفي أي Overlay.
-- الترجمة محتاجة نت (Google Translate). النص الأصلي بيظهر تحت الترجمة دايمًا عشان تقارن.
-- ترجملي أداة ترجمة بس — مبيعدّلش في اللعبة ولا بيقرأ ذاكرتها، فهو آمن من ناحية الـ Anti-cheat من حيث المبدأ، لكن راجع قواعد لعبتك دايمًا.
 
 ## License
 
-MIT — see [LICENSE](LICENSE). Made by [Omar Adel Selim](https://github.com/OmarSelim22).
+MIT — شوف [LICENSE](LICENSE).
