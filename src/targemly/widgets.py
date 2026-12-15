@@ -50,6 +50,80 @@ def draw_rounded(canvas, x0, y0, x1, y1, r, **kw):
         rounded_points(x0, y0, x1, y1, r), smooth=True, **kw)
 
 
+def parent_bg(parent, fallback=theme.BG):
+    """Background colour of the widget behind a canvas.
+
+    A canvas has no transparency in Tk, so its bg must match
+    whatever it sits on (page, card body, ...) or the square
+    corners outside the rounded shape show as dark squares.
+    ttk frames report no bg of their own — they use the page BG.
+    """
+    try:
+        bg = parent.cget("bg")
+    except Exception:
+        return fallback
+    return bg if bg else fallback
+
+
+def corner_inset(y, y0, y1, r):
+    """Horizontal inset of a rounded rect's edge at height ``y``.
+
+    0 along the straight sides, growing to ``r`` at the very top
+    and bottom rows where the corner arc curves away.
+    """
+    r = max(0.0, min(r, (y1 - y0) / 2))
+    if r == 0:
+        return 0.0
+    if y < y0 + r:
+        dy = (y0 + r) - y
+    elif y > y1 - r:
+        dy = y - (y1 - r)
+    else:
+        return 0.0
+    dy = min(dy, r)
+    return r - math.sqrt(max(r * r - dy * dy, 0.0))
+
+
+def gradient_bands(x0, y0, x1, y1, r, steps=None):
+    """Horizontal gradient bands clipped to a rounded rect.
+
+    Returns [(bx0, by0, bx1, by1, t), ...]. Each band's inset is
+    the largest corner inset inside the band, so no band ever
+    paints outside the rounded shape — the old approach (full
+    rectangle + background squares over the corners) erased the
+    gradient inside each corner square and left black squares.
+    """
+    height = max(1.0, y1 - y0)
+    if steps is None:
+        steps = max(18, int(height / 2))
+    bands = []
+    for i in range(steps):
+        by0 = y0 + height * i / steps
+        by1 = y0 + height * (i + 1) / steps + 1
+        inset = max(corner_inset(by0, y0, y1, r),
+                    corner_inset(min(by1, y1), y0, y1, r))
+        bands.append((x0 + inset, by0, x1 - inset, by1, i / steps))
+    return bands
+
+
+def draw_gradient_rounded(canvas, x0, y0, x1, y1, r, top, bottom,
+                          tags=None):
+    """Fill a rounded rect with a vertical gradient, no squares.
+
+    A solid rounded polygon in the mid colour goes down first so
+    the hairline between a band edge and the corner arc blends
+    instead of showing the canvas background.
+    """
+    kw = {"tags": tags} if tags else {}
+    draw_rounded(canvas, x0, y0, x1, y1, r,
+                 fill=lerp_color(top, bottom, 0.5), outline="", **kw)
+    for bx0, by0, bx1, by1, t in gradient_bands(x0, y0, x1, y1, r):
+        if bx1 > bx0:
+            canvas.create_rectangle(
+                bx0, by0, bx1, by1, outline="",
+                fill=lerp_color(top, bottom, t), **kw)
+
+
 def draw_icon(canvas, name, cx, cy, size, color, width=2):
     """Draw a simple vector icon centred at (cx, cy).
 
@@ -186,7 +260,10 @@ class RoundedButton(tk.Canvas):
 
     def __init__(self, parent, text="", icon=None, command=None,
                  variant="surface", scale=1.0, height=52, font_size=12,
-                 bold=False, bg=theme.BG, entrance_delay=0, **kw):
+                 bold=False, bg=None, entrance_delay=0, **kw):
+        # Canvas bg must match what's behind the button (page or
+        # card) exactly, in every state, or corners show as squares.
+        bg = bg or parent_bg(parent)
         self._scale = scale
         self._text = text
         self._icon = icon
@@ -326,19 +403,9 @@ class RoundedButton(tk.Canvas):
                             0.45 * enter * (1.0 - 0.6 * press))
         draw_rounded(c, x0, y0 + 3 * s, x1, y1 + 3 * s, radius,
                      fill=shadow, outline="")
-        # Vertical gradient in horizontal bands, clipped by redrawing
-        # the corners with the page background, then the border ring.
-        steps = 18
-        for i in range(steps):
-            by0 = y0 + (y1 - y0) * i / steps
-            by1 = y0 + (y1 - y0) * (i + 1) / steps + 1
-            c.create_rectangle(x0, by0, x1, by1, outline="",
-                               fill=lerp_color(top, bottom, i / steps))
-        r = radius
-        for cx0, cy0 in ((x0, y0), (x1 - r, y0), (x0, y1 - r),
-                         (x1 - r, y1 - r)):
-            c.create_rectangle(cx0, cy0, cx0 + r, cy0 + r,
-                               fill=self._bg, outline="")
+        # Vertical gradient clipped to the rounded shape itself —
+        # never paint background squares over the corners.
+        draw_gradient_rounded(c, x0, y0, x1, y1, radius, top, bottom)
         draw_rounded(c, x0, y0, x1, y1, radius, fill="",
                      outline=theme.CYAN if self._focused else border,
                      width=max(1, round((2 if self._focused else 1) * s)))
@@ -378,10 +445,11 @@ class RoundedCard(tk.Canvas):
     and inside the scrollable content area without clipping.
     """
 
-    def __init__(self, parent, scale=1.0, bg=theme.BG,
+    def __init__(self, parent, scale=1.0, bg=None,
                  fill_top=theme.GRADIENT_TOP,
                  fill_bottom=theme.GRADIENT_BOTTOM,
                  border=theme.BORDER, radius=20, padding=16, **kw):
+        bg = bg or parent_bg(parent)
         self._scale = scale
         self._bg = bg
         self._fill_top = fill_top
@@ -420,19 +488,9 @@ class RoundedCard(tk.Canvas):
         shadow = lerp_color(self._bg, "#000000", 0.4)
         draw_rounded(c, x0, y0 + 3 * s, x1, y1 + 3 * s, radius,
                      fill=shadow, outline="", tags="card")
-        steps = 24
-        for i in range(steps):
-            by0 = y0 + (y1 - y0) * i / steps
-            by1 = y0 + (y1 - y0) * (i + 1) / steps + 1
-            c.create_rectangle(
-                x0, by0, x1, by1, outline="", tags="card",
-                fill=lerp_color(self._fill_top, self._fill_bottom,
-                                i / steps))
-        r = radius
-        for cx0, cy0 in ((x0, y0), (x1 - r, y0), (x0, y1 - r),
-                         (x1 - r, y1 - r)):
-            c.create_rectangle(cx0, cy0, cx0 + r, cy0 + r, fill=self._bg,
-                               outline="", tags="card")
+        draw_gradient_rounded(c, x0, y0, x1, y1, radius,
+                              self._fill_top, self._fill_bottom,
+                              tags="card")
         draw_rounded(c, x0, y0, x1, y1, radius, fill="",
                      outline=self._border,
                      width=max(1, round(s)), tags="card")
@@ -442,7 +500,8 @@ class RoundedCard(tk.Canvas):
 class PulseDot(tk.Canvas):
     """Status dot with a soft expanding halo while active."""
 
-    def __init__(self, parent, scale=1.0, bg=theme.SURFACE, **kw):
+    def __init__(self, parent, scale=1.0, bg=None, **kw):
+        bg = bg or parent_bg(parent, fallback=theme.SURFACE)
         self._scale = scale
         self._bg = bg
         self._active = False

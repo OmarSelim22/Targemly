@@ -3,7 +3,9 @@ import re
 from pathlib import Path
 
 from targemly.main_gui import auto_button_icon, auto_button_label
-from targemly.widgets import ICONS, ease_out, lerp_color, rounded_points
+from targemly.widgets import (ICONS, corner_inset, ease_out,
+                              gradient_bands, lerp_color, parent_bg,
+                              rounded_points)
 
 SRC = Path(__file__).resolve().parents[1] / "src" / "targemly"
 
@@ -62,3 +64,55 @@ def test_auto_button_label_has_no_glyph_icon():
     assert auto_button_label(True) == "إيقاف الترجمة التلقائية"
     assert auto_button_icon(False) == "play"
     assert auto_button_icon(True) == "stop"
+
+
+def test_corner_inset_follows_the_arc():
+    # Straight sides: no inset. Very top/bottom rows: full radius.
+    assert corner_inset(30, 0, 60, 16) == 0
+    assert corner_inset(0, 0, 60, 16) == 16
+    assert corner_inset(60, 0, 60, 16) == 16
+    # Monotonic as y approaches the top edge.
+    vals = [corner_inset(y, 0, 60, 16) for y in range(16, -1, -1)]
+    assert vals == sorted(vals)
+
+
+def test_gradient_bands_never_paint_outside_rounded_shape():
+    # Regression: gradient rect + bg squares over the corners left
+    # black squares on Windows. Bands must stay inside the arc.
+    bands = gradient_bands(2, 2, 402, 62, 16)
+    assert bands
+    for bx0, by0, bx1, by1, _t in bands:
+        assert bx0 >= 2 and bx1 <= 402
+        # Band edge must clear the corner arc at both its rows.
+        assert bx0 - 2 >= corner_inset(by0, 2, 62, 16) - 1e-9
+        assert bx0 - 2 >= corner_inset(min(by1, 62), 2, 62, 16) - 1e-9
+    # Top band is narrower than a middle band (arc curves away),
+    # and middle bands span the full width.
+    widths = [bx1 - bx0 for bx0, _y0, bx1, _y1, _t in bands]
+    assert widths[0] < max(widths) == 400
+    assert widths[-1] < max(widths)
+
+
+def test_parent_bg_matches_widget_behind_canvas():
+    class Fake:
+        def __init__(self, bg):
+            self._bg = bg
+
+        def cget(self, _key):
+            return self._bg
+
+    class NoBg:
+        def cget(self, _key):
+            raise Exception("unknown option")
+
+    assert parent_bg(Fake("#171c2c")) == "#171c2c"   # card body
+    assert parent_bg(Fake("")) == "#10131d"          # ttk frame -> page
+    assert parent_bg(NoBg()) == "#10131d"
+
+
+def test_no_corner_square_painting_left_in_ui():
+    # The black-square bug pattern must not come back anywhere.
+    for name in ("widgets.py", "overlay.py", "main_gui.py"):
+        text = (SRC / name).read_text(encoding="utf-8")
+        assert "cx0 + r, cy0 + r" not in text
+        assert "x0 + _RADIUS, y0 + _RADIUS" not in text

@@ -8,10 +8,11 @@
 
 **Real-time Arabic translation overlay for games.** Pick the dialogue box once and Targemly continuously OCRs it, translates every new line to Arabic, and shows it in a floating overlay — without leaving your game.
 
+[![Version 0.4.0](https://img.shields.io/badge/Version-0.4.0-blueviolet.svg)](#)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-yellow.svg)](https://www.python.org/)
 [![Platform: Windows](https://img.shields.io/badge/Platform-Windows-0078D6.svg)](#-جرّبه-على-لعبة--try-it-on-a-game)
-[![Tests](https://img.shields.io/badge/Tests-43%20passing-brightgreen.svg)](#-الاختبارات--tests)
+[![Tests](https://img.shields.io/badge/Tests-61%20passing-brightgreen.svg)](#-الاختبارات--tests)
 
 </div>
 

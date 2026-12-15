@@ -4,7 +4,7 @@ Gamer-eye palette: deep charcoal-navy surfaces (not pure black, not
 saturated navy), soft off-white text (not glaring pure white), and a
 calm violet accent for the one primary action. Bright cyan is kept
 only for tiny highlights (status dot, accent bar) — never as a huge
-glowing slab, which is what hurt eyes in v1.1.
+glowing slab, which is what hurt eyes before.
 """
 BG = "#10131d"           # deep charcoal-navy
 SURFACE = "#171c2a"      # card surface

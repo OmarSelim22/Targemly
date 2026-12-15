@@ -12,7 +12,8 @@ import tkinter.font as tkfont
 
 from . import theme
 from .capture import Region
-from .widgets import draw_icon, ease_out, lerp_color
+from .widgets import (draw_gradient_rounded, draw_icon, ease_out,
+                      lerp_color)
 from .config import Config
 
 _TRANSPARENT = "#010203"
@@ -128,21 +129,11 @@ class Overlay:
             self._rounded(8 + off, 8 + off, _WIDTH - 8 + off, height + off,
                           _RADIUS, fill=_lerp_color("#000000", theme.BG, alpha),
                           outline="")
-        # gradient body (horizontal bands clipped by rounded outline redraw)
-        steps = 28
-        for i in range(steps):
-            y0 = 8 + (height - 8) * i / steps
-            y1 = 8 + (height - 8) * (i + 1) / steps + 1
-            col = _lerp_color(theme.GRADIENT_TOP, theme.GRADIENT_BOTTOM,
-                              i / steps)
-            c.create_rectangle(8, y0, _WIDTH - 8, y1, fill=col, outline="")
-        # cover square corners outside the rounded card
-        bg = _TRANSPARENT if self._transparent_ok else theme.BG
-        for (x0, y0) in ((8, 8), (_WIDTH - 8 - _RADIUS, 8),
-                         (8, height - _RADIUS), (_WIDTH - 8 - _RADIUS,
-                                                  height - _RADIUS)):
-            c.create_rectangle(x0, y0, x0 + _RADIUS, y0 + _RADIUS,
-                               fill=bg, outline="")
+        # Gradient body clipped to the rounded card itself; the
+        # canvas bg (transparent colour on Windows) only shows
+        # outside the arc — no background squares over the corners.
+        draw_gradient_rounded(c, 8, 8, _WIDTH - 8, height, _RADIUS,
+                              theme.GRADIENT_TOP, theme.GRADIENT_BOTTOM)
         self._rounded(8, 8, _WIDTH - 8, height, _RADIUS, fill="",
                       outline=theme.BORDER, width=1)
         # accent bar (cyan -> purple segments) on the right (RTL start)
