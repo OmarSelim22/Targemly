@@ -1,72 +1,50 @@
-<p align="center"><img src="assets/logo.png" width="180" alt="Targemly logo"></p>
+<div align="center">
 
-# ترجملي — Targemly 🎮
+# 🎮 ترجملي — Targemly
 
-**ترجمة فورية للعربي فوق الألعاب.** بتلعب لعبة حواراتها إنجليزي ومفيهاش عربي؟ حدّد منطقة الحوار مرة واحدة، وترجملي هيترجم كل حوار جديد لوحده ويعرضه فوق اللعبة — من غير ما تطلع منها.
+### ترجمة فورية للعربي فوق الألعاب
+
+**بتلعب لعبة حواراتها إنجليزي ومفيهاش عربي؟ حدّد منطقة الحوار مرة واحدة، وترجملي هيترجم كل حوار جديد لوحده ويعرضه فوق اللعبة — من غير ما تطلع منها.**
 
 **Real-time Arabic translation overlay for games.** Pick the dialogue box once and Targemly continuously OCRs it, translates every new line to Arabic, and shows it in a floating overlay — without leaving your game.
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-yellow.svg)](https://www.python.org/)
+[![Platform: Windows](https://img.shields.io/badge/Platform-Windows-0078D6.svg)](#-جرّبه-على-لعبة--try-it-on-a-game)
+[![Tests](https://img.shields.io/badge/Tests-43%20passing-brightgreen.svg)](#-الاختبارات--tests)
 
-## صور من المشروع | Screenshots
-
-![النافذة الرئيسية](docs/screenshots/main.png)
-
-![الترجمة فوق اللعبة](docs/screenshots/overlay.png)
-
-![الإعدادات](docs/screenshots/settings.png)
-
-![سجل الترجمات](docs/screenshots/history.png)
+</div>
 
 ---
 
-## المميزات | Features (v1.1)
+## ✨ المميزات | Features
 
-- 🖱️ **من غير كوماندز خالص** — دوس على `Targemly.exe` تفتح نافذة رئيسية بزراير واضحة، بتتصغر عادي وبتتخبى في الـ Tray، والـ Overlay بيظهر بس وقت الترجمة وبيتقفل بزر ✕ واضح
-- 👋 **إرشاد أول تشغيل بالعربي** جوه النافذة خطوة خطوة، ولو Tesseract مش متثبت فيه زرار تثبيت بضغطة واحدة (ونسخة الـ EXE من GitHub Actions بييجي Tesseract مدمج جواها أصلًا)
-- 🔁 **ترجمة تلقائية مستمرة** — حدّد منطقة الحوار مرة، وكل نص جديد يتترجم لوحده (مع Debounce عشان الحوار اللي لسه بيتكتب، وكاش عشان المتكرر يظهر لحظيًا)
-- 🪶 **خفيف على اللعبة** — لو صورة الحوار ما اتغيرتش، الـ OCR بيتلغي تمامًا في الدورة دي وبيشتغل بس لما يظهر نص جديد، فمفيش شغل تقيل شغال على الفاضي وانت بتلعب
-- 🎯 ترجمة فورية لمنطقة محددة أو الشاشة كلها باختصار لوحة مفاتيح عالمي
-- 🪟 Overlay شفاف فوق اللعبة (Always-on-top)، RTL كامل، قابل للسحب ومكانه بيتحفظ
-- ⚙️ **واجهة إعدادات كاملة**: لغة المصدر/الهدف، لغة OCR، حجم الخط، الشفافية، الألوان، مكان الكارت، والاختصارات — كلها قابلة للتعديل وبتتحفظ
-- 🕘 **سجل ترجمات** محفوظ مع بحث، ودوسة تنسخ الترجمة
-- 🔔 أيقونة System Tray بقائمة سريعة (إظهار/إخفاء، ترجمة تلقائية، إعدادات، سجل، خروج)
-- 👁️ OCR محسّن: تكبير، تباين، عكس ألوان صناديق الحوار الغامقة، واختيار لغة OCR (إنجليزي/ياباني/كوري/صيني...)
-- 💾 كاش ترجمة دائم على القرص + إعادة محاولة تلقائية لو النت قطع + ترجمة جمل متعددة
-- 🛡️ مبيقعش: لو Tesseract أو النت مش موجودين، بيقولك المشكلة وحلها بدل ما ينهار
+| الميزة | التفاصيل |
+|---|---|
+| 🖱️ من غير كوماندز | دوس على `Targemly.exe` تفتح نافذة رئيسية بزراير واضحة، بتتصغر عادي وبتتخبى في الـ Tray |
+| 👋 إرشاد أول تشغيل | شرح بالعربي خطوة خطوة جوه النافذة، وزرار تثبيت Tesseract بضغطة واحدة لو ناقص |
+| 🔁 ترجمة تلقائية مستمرة | حدّد منطقة الحوار مرة، وكل نص جديد يتترجم لوحده |
+| 🪶 خفيف على اللعبة | لو الحوار ما اتغيرش، الـ OCR بيتلغي في الدورة دي — مفيش شغل تقيل على الفاضي |
+| 🪟 Overlay شفاف | فوق اللعبة (Always-on-top)، RTL كامل، قابل للسحب، وبيتقفل بزر ✕ واضح |
+| ⚙️ إعدادات كاملة | اللغة، حجم الخط، الشفافية، الألوان، مكان الكارت، والاختصارات |
+| 🕘 سجل ترجمات | محفوظ مع بحث، ودوسة تنسخ الترجمة |
+| 👁️ OCR محسّن | تكبير وتباين وعكس ألوان صناديق الحوار الغامقة، ولغات متعددة |
+| 💾 كاش دائم | الترجمة المتكررة بتظهر لحظيًا، وإعادة محاولة تلقائية لو النت قطع |
+| 🛡️ مبيقعش | لو Tesseract أو النت مش موجودين، بيقولك المشكلة وحلها |
 
-## جرّبه على لعبة | Try it on a game (من غير كوماندز)
+## 🚀 جرّبه على لعبة | Try it on a game
 
-1. نزّل `Targemly.exe` من تبويب **Actions** في الـ Repo (أحدث Build → Artifact اسمه `Targemly-Windows`) أو من **Releases**.
-2. دوس عليه مرتين — هتفتح **النافذة الرئيسية** على طول. أول مرة هتلاقي إرشاد بالعربي خطوة خطوة جوه النافذة، امشِ معاه.
-3. لو محرك قراءة النص Tesseract مش متثبت عندك، النافذة هتقولك ودوس زرار **«ثبّت Tesseract دلوقتي»** وهيتثبت لوحده. (نسخة GitHub Actions بييجي مدمج جواها، فغالبًا مش هتحتاج الخطوة دي.)
+> من غير كوماندز خالص — دي خطوات الجيمر:
+
+1. نزّل `Targemly.exe` من تبويب **Actions** (أحدث Build → Artifact اسمه `Targemly-Windows`) أو من **Releases**.
+2. دوس عليه مرتين — هتفتح النافذة الرئيسية، وأول مرة هتلاقي إرشاد بالعربي امشِ معاه.
+3. لو Tesseract مش متثبت، دوس زرار **«ثبّت Tesseract دلوقتي»** وهيتثبت لوحده.
 4. خلّي اللعبة **Borderless Windowed** (مش Fullscreen حصري) عشان الترجمة تظهر فوقها.
-5. دوس **«تحديد منطقة الحوار»** واسحب حوالين صندوق الكلام في اللعبة، وبعدين **«بدء الترجمة التلقائية»**.
-6. صغّر نافذة ترجملي عادي أو اخفيها للـ Tray وكمل لعب — كل حوار جديد هيتترجم لوحده، وكارت الترجمة بيتقفل بزر **✕** أو بيتصغر بزر **—**.
+5. دوس **«تحديد منطقة الحوار»** واسحب حوالين صندوق الكلام، وبعدين **«بدء الترجمة التلقائية»**.
+6. صغّر ترجملي أو اخفيه للـ Tray وكمل لعب — كل حوار جديد هيتترجم لوحده.
 7. لو الاختصارات ما اشتغلتش جوه اللعبة، شغّل ترجملي **كمسؤول** (Right-click → Run as administrator).
 
-## التشغيل من الكود على Windows | Run from source
-
-المتطلبات: Python 3.10+ و Tesseract OCR (فوق).
-
-```bat
-git clone https://github.com/OmarSelim22/Targemly.git
-cd Targemly
-py -m venv .venv
-.venv\Scripts\activate
-pip install -r requirements.txt
-py run_targemly.py
-```
-
-> `run_targemly.py` في جذر المشروع بيظبط مسار `src/` لوحده، فمفيش حاجة اسمها `No module named targemly`. بدائل: `pip install -e .` وبعدين `targemly` أو `py -m targemly`.
-
-## بناء EXE | Build the EXE
-
-- **محليًا**: دوس مرتين على `build_exe.bat` — بيولّد الأيقونة (`tools/make_icon.py` → `assets/targemly.ico` متعدد المقاسات) وبيبني بـ `targemly.spec` (PyInstaller، ملف واحد، من غير كونسول، بالأيقونة) ويطلع `dist\Targemly.exe`.
-- **تلقائيًا**: كل Push على `main` بيشغّل GitHub Actions على Windows: اختبارات، توليد أيقونة، دمج Tesseract جوه الـ EXE (Best effort)، بناء ورفع `Targemly.exe` كـ Artifact، وكل Tag بصيغة `v*` بينشره في Release.
-
-> لو Tesseract مش مدمج ومش متثبت، ترجملي نفسه بيرشدك بزرار تثبيت بضغطة واحدة في أول تشغيل — مفيش خطوات تقنية على الجيمر.
-
-## الاختصارات | Hotkeys
+## ⌨️ الاختصارات | Hotkeys
 
 | الاختصار | الوظيفة |
 |---|---|
@@ -77,63 +55,83 @@ py run_targemly.py
 | `Ctrl+Shift+S` | الإعدادات |
 | `Ctrl+Shift+G` | سجل الترجمات |
 | `Ctrl+Shift+Q` | خروج |
-| زرار ✕ على الكارت | إغلاق كارت الترجمة |
-| زرار — على الكارت | تصغير/إخفاء الكارت |
-| كليك يمين على الكارت | إخفاء |
-| سحب الكارت | نقله (المكان بيتحفظ) |
 
-كل الاختصارات قابلة للتعديل من الإعدادات.
+كل الاختصارات قابلة للتعديل من الإعدادات. كارت الترجمة بيتسحب بالماوس (المكان بيتحفظ)، وبيتقفل بزر ✕ أو بيتصغر بزر —.
 
-## الإعدادات والبيانات | Settings & data
+## ❓ أسئلة شائعة | FAQ
 
-من واجهة الإعدادات (`Ctrl+Shift+S`) أو ملف `C:\Users\<اسمك>\.targemly\config.json`.
-الكاش والسجل بيتحفظوا في نفس الفولدر: `translation_cache.json` و `history.json`.
+**هيأثر على أداء اللعبة؟**
+تأثيره خفيف جدًا: بيصور منطقة صغيرة ولو الحوار ثابت بيعدّي الـ OCR خالص. على جهاز ضعيف قلّل سرعة الفحص من الإعدادات.
 
-## هيكل المشروع | Project structure
+**يشتغل على ألعاب FitGirl أو أي لعبة؟**
+أيوه، لأنه بيقرأ الشاشة بس ومبيعدّلش في ملفات اللعبة ولا ذاكرتها. الشرط الوحيد: اللعبة تكون Borderless Windowed.
+
+**هو Cheat؟**
+لأ، هو Overlay ترجمة زي أي أداة ترجمة شاشة. بس راجع قوانين أي لعبة أونلاين تنافسية قبل الاستخدام.
+
+**محتاج نت؟**
+الترجمة محتاجة نت (Google Translate من غير API key)، والكاش بيخلي المتكرر يظهر من غير نت.
+
+**الترجمة مش بتظهر فوق اللعبة؟**
+غالبًا اللعبة Fullscreen حصري — حوّلها Borderless Windowed. ولو الاختصارات مش شغالة، شغّل ترجملي كمسؤول.
+
+## 💻 التشغيل من الكود | Run from source
+
+المتطلبات: Python 3.10+ و Tesseract OCR.
+
+```bat
+git clone https://github.com/OmarSelim22/Targemly.git
+cd Targemly
+py -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
+py run_targemly.py
+```
+
+## 📦 بناء EXE | Build the EXE
+
+- **محليًا**: دوس مرتين على `build_exe.bat` ويطلع `dist\Targemly.exe` (ملف واحد، بالأيقونة، من غير كونسول).
+- **تلقائيًا**: GitHub Actions على Windows بيبني الـ EXE ويدمج Tesseract جواه ويرفعه Artifact، وكل Tag بصيغة `v*` بينشره في Release.
+
+## 🗂️ هيكل المشروع | Project structure
 
 ```
-run_targemly.py    # Entry point: py run_targemly.py (no PYTHONPATH)
+run_targemly.py    # Entry point (no PYTHONPATH needed)
 targemly.spec      # PyInstaller spec (one-file EXE + icon)
-tools/make_icon.py # Generates assets/targemly.ico + icon.png
+build_exe.bat      # Local EXE build on Windows
 src/targemly/
-  app.py           # Main window + hotkeys + tray + pipeline wiring
   main_gui.py      # Main window: buttons, first-run Arabic guide
-  setup_check.py   # Tesseract check + one-click installer
-  icon.py          # App icon drawn in code (window/tray/EXE)
+  app.py           # Hotkeys + tray + pipeline wiring
   watcher.py       # Continuous watcher: change detection + debounce
-  capture.py       # Screen capture (mss, Pillow fallback)
-  ocr.py           # Tesseract OCR + preprocessing + friendly errors
-  translate.py     # Translation + disk cache + retries + chunking
-  overlay.py       # Transparent overlay + region selector (tkinter)
+  capture.py       # Screen capture
+  ocr.py           # Tesseract OCR + preprocessing
+  translate.py     # Translation + disk cache + retries
+  overlay.py       # Transparent overlay + region selector
   settings_gui.py  # Settings + History windows
   history.py       # Persistent translation history
-  tray.py          # System tray icon (pystray, graceful fallback)
   config.py        # JSON config with validation
-  textutil.py      # OCR text cleanup
 tests/             # pytest suite
-.github/workflows/ # Windows EXE build (PyInstaller)
-build_exe.bat      # Local EXE build on Windows
 ```
 
-## الاختبارات | Tests
+## 🧪 الاختبارات | Tests
 
 ```bat
 pip install -r requirements-dev.txt
 py -m pytest
 ```
 
-## ملحوظات مهمة | Notes
-
-- الـ Overlay بيشتغل أحسن مع **Borderless Windowed**؛ الـ Fullscreen الحصري ممكن يخفيه.
-- ترجملي بيقرأ الشاشة بس — مبيعدّلش في ملفات اللعبة ولا ذاكرتها، فهو مش Cheat. بس راجع قوانين أي لعبة أونلاين تنافسية قبل الاستخدام.
-- الترجمة محتاجة نت (Google Translate عبر deep-translator، من غير API key).
-
-## Roadmap
+## 🗺️ Roadmap
 
 - [ ] دعم ترجمة صوتية (Speech-to-text) للحوارات المنطوقة
 - [ ] بروفايلات مناطق محفوظة لكل لعبة
 - [ ] محرك OCR بديل (EasyOCR) من غير تثبيت خارجي
 
-## License
+## 📄 License
 
 MIT — شوف [LICENSE](LICENSE).
+
+<div align="center">
+
+**اتعمل بحب للجيمرز العرب 🎮**
+
+</div>
