@@ -1,0 +1,57 @@
+name: Build Windows EXE
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: |
+          py -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install pyinstaller
+      - name: Run tests
+        run: |
+          pip install -r requirements-dev.txt
+          py -m pytest -q
+      - name: Generate icon
+        run: py tools/make_icon.py
+      - name: Bundle Tesseract OCR (best effort)
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          $url = "https://github.com/UB-Mannheim/tesseract/releases/download/v5.5.0.20241111/tesseract-ocr-w64-setup-5.5.0.20241111.exe"
+          Invoke-WebRequest $url -OutFile tesseract-setup.exe
+          7z x tesseract-setup.exe -otesseract-extract -y | Out-Null
+          New-Item -ItemType Directory -Force tesseract | Out-Null
+          Copy-Item tesseract-extract/tesseract.exe tesseract/
+          Copy-Item tesseract-extract/*.dll tesseract/ -ErrorAction SilentlyContinue
+          New-Item -ItemType Directory -Force tesseract/tessdata | Out-Null
+          Copy-Item tesseract-extract/tessdata/eng.traineddata tesseract/tessdata/
+          Copy-Item tesseract-extract/tessdata/osd.traineddata tesseract/tessdata/ -ErrorAction SilentlyContinue
+          Get-ChildItem tesseract
+      - name: Build Targemly.exe
+        run: pyinstaller --noconfirm --clean targemly.spec
+      - name: Upload EXE artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Targemly-Windows
+          path: dist/Targemly.exe
+      - name: Attach EXE to release (tags only)
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/Targemly.exe
+          generate_release_notes: true
