@@ -11,7 +11,7 @@ from .history import HistoryStore
 
 _BG = theme.BG
 _FG = theme.FG
-_ACCENT = theme.CYAN
+_ACCENT = theme.PURPLE
 
 HOTKEY_LABELS = [
     ("hotkey_region", "تحديد منطقة وترجمتها"),
@@ -24,29 +24,36 @@ HOTKEY_LABELS = [
 ]
 
 
-def _style(win: tk.Toplevel):
+def _style(win: tk.Toplevel, scale: float = 1.0):
     win.configure(bg=_BG)
     style = ttk.Style(win)
     try:
         style.theme_use("clam")
     except tk.TclError:
         pass
+    pad = lambda v: max(1, round(v * scale))  # noqa: E731
     style.configure(".", background=_BG, foreground=_FG,
                     fieldbackground=theme.SURFACE, font=(theme.FONT, 11))
     style.configure("TFrame", background=_BG)
     style.configure("TLabel", background=_BG, foreground=_FG)
     style.configure("TCombobox", fieldbackground=theme.SURFACE,
-                    background=theme.SURFACE, foreground=_FG, padding=6)
+                    background=theme.SURFACE, foreground=_FG, padding=pad(6))
     style.configure("TEntry", fieldbackground=theme.SURFACE,
-                    foreground=_FG, padding=6)
+                    foreground=_FG, padding=pad(6))
     style.configure("TSpinbox", fieldbackground=theme.SURFACE,
-                    foreground=_FG, padding=6)
+                    foreground=_FG, padding=pad(6))
     style.configure("TButton", background=theme.SURFACE_2, foreground=_FG,
-                    padding=(14, 8), borderwidth=0, focusthickness=0)
-    style.map("TButton", background=[("active", theme.BORDER)])
-    style.configure("Accent.TButton", background=theme.CYAN,
-                    foreground="#06202b", font=(theme.FONT, 11, "bold"))
-    style.map("Accent.TButton", background=[("active", theme.PURPLE)])
+                    padding=(pad(14), pad(8)), borderwidth=0,
+                    focusthickness=0)
+    style.map("TButton", background=[("active", theme.SURFACE_HOVER),
+                                     ("pressed", theme.BORDER)])
+    # One calm violet primary action — no glowing cyan slab.
+    style.configure("Accent.TButton", background=theme.ACCENT,
+                    foreground=theme.ACCENT_FG,
+                    font=(theme.FONT, 12, "bold"))
+    style.map("Accent.TButton",
+              background=[("active", theme.ACCENT_HOVER),
+                          ("pressed", theme.ACCENT)])
     style.configure("TCheckbutton", background=_BG, foreground=_FG)
     style.configure("TLabelframe", background=_BG, foreground=_ACCENT,
                     bordercolor=theme.BORDER, relief="solid", borderwidth=1)
@@ -56,6 +63,10 @@ def _style(win: tk.Toplevel):
                     font=(theme.FONT, 20, "bold"))
     style.configure("Sub.TLabel", background=_BG, foreground=theme.MUTED,
                     font=(theme.FONT, 11))
+    style.configure("Vertical.TScrollbar", background=theme.SURFACE_2,
+                    troughcolor=_BG, borderwidth=0, arrowsize=pad(12))
+    style.map("Vertical.TScrollbar",
+              background=[("active", theme.SURFACE_HOVER)])
 
 
 class SettingsWindow:
@@ -67,6 +78,7 @@ class SettingsWindow:
         self.win = tk.Toplevel(root)
         self.win.title("إعدادات ترجملي — Targemly Settings")
         self.win.attributes("-topmost", True)
+        self.win.minsize(520, 480)
         _style(self.win)
         self._vars: dict[str, tk.Variable] = {}
         self._build()
@@ -268,6 +280,7 @@ class HistoryWindow:
         self.win.title("سجل ترجمات ترجملي — History")
         self.win.attributes("-topmost", True)
         self.win.geometry("720x520")
+        self.win.minsize(520, 400)
         _style(self.win)
 
         ttk.Label(self.win, text="سجل الترجمات",

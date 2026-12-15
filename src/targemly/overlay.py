@@ -166,7 +166,7 @@ class Overlay:
                           fill=theme.FG, font=(theme.FONT, 14, "bold"))
         if self._status:
             c.create_text(106, 40, text=self._status, anchor="w",
-                          fill=theme.CYAN, font=(theme.FONT, 11, "bold"))
+                          fill=theme.TEAL, font=(theme.FONT, 11, "bold"))
         y = 78
         for line in body_lines:
             c.create_text(_WIDTH - 44, y, text=line, anchor="ne",

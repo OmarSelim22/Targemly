@@ -19,6 +19,7 @@ from .config import (DEFAULT_CACHE_PATH, DEFAULT_HISTORY_PATH, Config,
                      load_config, save_config)
 from .history import HistoryStore
 from .ocr import OcrUnavailable, extract_text
+from .dpi import enable_dpi_awareness
 from .main_gui import MainWindow
 from .overlay import Overlay, RegionSelector
 from .settings_gui import HistoryWindow, SettingsWindow
@@ -35,6 +36,9 @@ class TargemlyApp:
         self.translator = self._make_translator()
         self.history = HistoryStore(DEFAULT_HISTORY_PATH,
                                     self.cfg.history_limit)
+        # Must precede Tk creation or Windows bitmap-stretches
+        # the window (the blurry "480p" look on scaled displays).
+        enable_dpi_awareness()
         self.root = tk.Tk()  # normal main window, minimizable
         self._setup = check_setup(self.cfg.tesseract_cmd)
         self.overlay = Overlay(self.root, self.cfg, on_moved=self._on_moved,
