@@ -40,7 +40,7 @@ class SetupStatus:
     @property
     def headline_ar(self) -> str:
         if self.ready:
-            return "كل حاجة جاهزة ✅"
+            return "كل حاجة جاهزة"
         return "خطوة واحدة ناقصة قبل ما نبدأ"
 
     @property

@@ -12,14 +12,15 @@ import tkinter.font as tkfont
 
 from . import theme
 from .capture import Region
+from .widgets import draw_icon, ease_out, lerp_color
 from .config import Config
 
 _TRANSPARENT = "#010203"
 _WIDTH = 760
 _PAD = 26
-_RADIUS = 22
+_RADIUS = 28
 
-# Clear window controls on the card itself (top-left): ✕ closes the
+# Clear window controls on the card itself (top-left): close button closes the
 # overlay, — hides/minimizes it. Big enough to hit mid-game.
 _CLOSE_BOX = (18, 22, 52, 56)
 _MIN_BOX = (60, 22, 94, 56)
@@ -34,10 +35,7 @@ def control_at(x: int, y: int) -> str | None:
     return None
 
 
-def _lerp_color(c1: str, c2: str, t: float) -> str:
-    a = [int(c1[i:i + 2], 16) for i in (1, 3, 5)]
-    b = [int(c2[i:i + 2], 16) for i in (1, 3, 5)]
-    return "#" + "".join(f"{round(x + (y - x) * t):02x}" for x, y in zip(a, b))
+_lerp_color = lerp_color
 
 
 def _wrap(text: str, font: tkfont.Font, width: int) -> list[str]:
@@ -81,12 +79,18 @@ class Overlay:
         self._translated = ""
         self._original = ""
         self._fade_job = None
+        self._hover_control = None
+        self._pulse_phase = 0.0
+        self._pulse_job = None
+        self._slide_job = None
         self._hide_job = None
         self._drag_offset = (0, 0)
         self.canvas.bind("<ButtonPress-1>", self._press)
         self.canvas.bind("<B1-Motion>", self._drag)
         self.canvas.bind("<ButtonRelease-1>", self._end_drag)
         self.canvas.bind("<Button-3>", lambda _e: self.hide())
+        self.canvas.bind("<Motion>", self._motion)
+        self.canvas.bind("<Leave>", self._leave)
         if cfg.overlay_x >= 0 and cfg.overlay_y >= 0:
             self.win.geometry(f"+{cfg.overlay_x}+{cfg.overlay_y}")
         else:
@@ -154,16 +158,35 @@ class Overlay:
         bx1 = _WIDTH - 40
         self._rounded(bx1 - badge_w, 24, bx1, 56, 16,
                       fill=theme.SURFACE_2, outline=theme.BORDER)
+        pulse = 0.5 + 0.5 * __import__("math").sin(
+            self._pulse_phase * 6.283)
+        halo_r = 7 + 4 * pulse
+        c.create_oval(bx1 - 24 - halo_r, 40 - halo_r, bx1 - 24 + halo_r,
+                      40 + halo_r, outline=_lerp_color(
+                          theme.CYAN, theme.GRADIENT_TOP, 0.55),
+                      width=2)
         c.create_oval(bx1 - 30, 34, bx1 - 18, 46, fill=theme.CYAN, outline="")
         c.create_text(bx1 - 38, 40, text="ترجملي", anchor="e",
                       fill=theme.FG, font=(theme.FONT, 13, "bold"))
-        # ✕ close / — minimize controls (top-left, always visible).
-        for (x0, y0, x1, y1), glyph in ((_CLOSE_BOX, "✕"),
-                                        (_MIN_BOX, "—")):
-            self._rounded(x0, y0, x1, y1, 10, fill=theme.SURFACE_2,
+        # Close / minimize controls (top-left, always visible):
+        # round chips with drawn glyphs, brightening on hover.
+        for name, (x0, y0, x1, y1) in (("close", _CLOSE_BOX),
+                                       ("minimize", _MIN_BOX)):
+            hovered = self._hover_control == name
+            chip = theme.ACCENT if (hovered and name == "close") else \
+                theme.SURFACE_HOVER if hovered else theme.SURFACE_2
+            c.create_oval(x0, y0, x1, y1, fill=chip,
                           outline=theme.BORDER)
-            c.create_text((x0 + x1) / 2, (y0 + y1) / 2, text=glyph,
-                          fill=theme.FG, font=(theme.FONT, 14, "bold"))
+            cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+            if name == "close":
+                d = 6
+                for dx, dy in ((-d, -d), (d, -d)):
+                    c.create_line(cx + dx, cy + dy, cx - dx, cy - dy,
+                                  fill=theme.FG, width=2,
+                                  capstyle="round")
+            else:
+                c.create_line(cx - 7, cy, cx + 7, cy, fill=theme.FG,
+                              width=2, capstyle="round")
         if self._status:
             c.create_text(106, 40, text=self._status, anchor="w",
                           fill=theme.TEAL, font=(theme.FONT, 11, "bold"))
@@ -201,6 +224,8 @@ class Overlay:
         self.win.deiconify()
         self.win.lift()
         self._fade_in()
+        self._slide_in()
+        self._start_pulse()
         if self._hide_job:
             self.win.after_cancel(self._hide_job)
             self._hide_job = None
@@ -217,7 +242,46 @@ class Overlay:
         if step < 5:
             self._fade_job = self.win.after(28, lambda: self._fade_in(step + 1))
 
+    def _slide_in(self, step=0):
+        # Rise 18px into place with ease-out while fading in.
+        if step == 0:
+            self._slide_from = self.win.winfo_y()
+        offset = round(18 * (1 - ease_out(step / 6)))
+        self.win.geometry(f"+{self.win.winfo_x()}"
+                          f"+{self._slide_from + offset}")
+        if step < 6:
+            self._slide_job = self.win.after(
+                24, lambda: self._slide_in(step + 1))
+
+    def _start_pulse(self):
+        if self._pulse_job is None:
+            self._pulse_tick()
+
+    def _pulse_tick(self):
+        if not self.visible:
+            self._pulse_job = None
+            return
+        self._pulse_phase = (self._pulse_phase + 0.04) % 1.0
+        self._draw()
+        self._pulse_job = self.win.after(90, self._pulse_tick)
+
+    def _motion(self, event):
+        control = control_at(event.x, event.y)
+        self.canvas.configure(
+            cursor="hand2" if control else "fleur")
+        if control != self._hover_control:
+            self._hover_control = control
+            self._draw()
+
+    def _leave(self, _event):
+        if self._hover_control is not None:
+            self._hover_control = None
+            self._draw()
+
     def hide(self):
+        if self._pulse_job is not None:
+            self.win.after_cancel(self._pulse_job)
+            self._pulse_job = None
         self.win.withdraw()
 
     @property
@@ -231,6 +295,7 @@ class Overlay:
             self.win.deiconify()
             self.win.lift()
             self._fade_in()
+            self._start_pulse()
 
     # -- dragging / controls --------------------------------------------------
     def _press(self, event):
@@ -271,9 +336,9 @@ class RegionSelector:
         self.canvas = tk.Canvas(self.win, bg="#05070f", highlightthickness=0)
         self.canvas.pack(fill="both", expand=True)
         sw = self.win.winfo_screenwidth()
-        self.canvas.create_rectangle(sw // 2 - 360, 24, sw // 2 + 360, 84,
-                                     fill=theme.SURFACE, outline=theme.CYAN,
-                                     width=2)
+        from .widgets import draw_rounded
+        draw_rounded(self.canvas, sw // 2 - 360, 24, sw // 2 + 360, 84,
+                     30, fill=theme.SURFACE, outline=theme.CYAN, width=2)
         self.canvas.create_text(
             sw // 2, 54,
             text=prompt or "اسحب لتحديد منطقة الحوار — Esc للإلغاء",

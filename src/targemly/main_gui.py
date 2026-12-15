@@ -21,20 +21,26 @@ from . import theme
 from .config import Config
 from .dpi import apply_tk_scaling, clamp_window_size
 from .settings_gui import _style
+from .widgets import PulseDot, RoundedButton, RoundedCard, draw_icon
 
 
 # Pure label helpers (unit-tested without a display).
 def auto_button_label(running: bool) -> str:
-    return "⏹  إيقاف الترجمة التلقائية" if running else \
-        "▶  بدء الترجمة التلقائية"
+    # No emoji glyphs: the play/stop icon is drawn on the button.
+    return "إيقاف الترجمة التلقائية" if running else \
+        "بدء الترجمة التلقائية"
+
+
+def auto_button_icon(running: bool) -> str:
+    return "stop" if running else "play"
 
 
 def status_line(auto_running: bool, region_ready: bool,
                 setup_ready: bool) -> str:
     if not setup_ready:
-        return "محتاجين خطوة التثبيت اللي تحت الأول 👇"
+        return "محتاجين خطوة التثبيت اللي تحت الأول"
     if auto_running:
-        return "● الترجمة التلقائية شغالة — العب براحتك"
+        return "الترجمة التلقائية شغالة — العب براحتك"
     if region_ready:
         return "جاهز! دوس «بدء الترجمة التلقائية» أو حدّد منطقة جديدة"
     return "جاهز! أول خطوة: حدّد منطقة الحوار في اللعبة"
@@ -158,17 +164,41 @@ class MainWindow:
         ttk.Label(titles, text="ترجملي", style="Header.TLabel").pack(
             anchor="e")
         ttk.Label(titles,
-                  text="ترجمة فورية للعربي فوق أي لعبة 🎮",
+                  text="ترجمة فورية للعربي فوق أي لعبة",
                   style="Sub.TLabel").pack(anchor="e")
 
+        # Gradient accent line under the header.
+        accent = tk.Canvas(frame, height=self._s(4), bg=theme.BG,
+                           highlightthickness=0)
+        accent.pack(fill="x", pady=(self._s(14), 0))
+
+        def _draw_accent(event, c=accent):
+            c.delete("all")
+            seg = 40
+            from .widgets import lerp_color
+            for i in range(seg):
+                x0 = event.width * i / seg
+                x1 = event.width * (i + 1) / seg + 1
+                c.create_rectangle(
+                    x0, 0, x1, event.height, outline="",
+                    fill=lerp_color(theme.CYAN, theme.ACCENT, i / seg))
+        accent.bind("<Configure>", _draw_accent)
+
+        # Status pill: rounded card + pulsing dot while auto runs.
+        status_card = RoundedCard(frame, scale=self.scale, radius=18,
+                                  padding=10)
+        status_card.pack(fill="x", pady=(self._s(12), self._s(10)))
+        self._pulse = PulseDot(status_card.body, scale=self.scale,
+                               bg=status_card.body.cget("bg"))
+        self._pulse.pack(side="right", padx=(self._s(4), self._s(8)))
         self._status = tk.StringVar(value="")
-        status_lbl = tk.Label(frame, textvariable=self._status,
-                              bg=theme.SURFACE, fg=theme.TEAL,
+        status_lbl = tk.Label(status_card.body, textvariable=self._status,
+                              bg=status_card.body.cget("bg"),
+                              fg=theme.TEAL,
                               font=(theme.FONT, 12, "bold"),
-                              padx=self._s(12), pady=self._s(10),
                               justify="right")
-        status_lbl.pack(fill="x", pady=(self._s(16), self._s(10)))
-        self._wrap_labels.append((status_lbl, 64))
+        status_lbl.pack(side="right", fill="x", expand=True)
+        self._wrap_labels.append((status_lbl, 110))
 
         # Setup / first-run guide (shown until dismissed or ready+done).
         self._guide = ttk.Frame(frame)
@@ -180,42 +210,50 @@ class MainWindow:
         actions.pack(fill="x", pady=(self._s(6), 0))
         actions.columnconfigure(0, weight=1, uniform="actions")
         actions.columnconfigure(1, weight=1, uniform="actions")
-        self._auto_btn = ttk.Button(
+        self._auto_btn = RoundedButton(
             actions, text=auto_button_label(False),
-            style="Accent.TButton",
+            icon=auto_button_icon(False), variant="primary",
+            scale=self.scale, height=62, font_size=14, bold=True,
+            entrance_delay=60,
             command=lambda: self.cb["toggle_auto"]())
         self._auto_btn.grid(row=0, column=0, columnspan=2, sticky="ew",
-                            pady=self._s(4), ipady=self._s(8))
+                            pady=self._s(4))
         buttons = [
-            ("🎯  تحديد منطقة الحوار", "repick_region"),
-            ("🔤  ترجمة منطقة مرة واحدة", "select_region"),
-            ("🖥  ترجمة الشاشة كلها", "fullscreen"),
-            ("👁  إظهار/إخفاء الترجمة", "toggle_overlay"),
-            ("⚙️  الإعدادات", "settings"),
-            ("🕘  سجل الترجمات", "history"),
+            ("تحديد منطقة الحوار", "target", "repick_region"),
+            ("ترجمة منطقة مرة واحدة", "text", "select_region"),
+            ("ترجمة الشاشة كلها", "monitor", "fullscreen"),
+            ("إظهار/إخفاء الترجمة", "eye", "toggle_overlay"),
+            ("الإعدادات", "gear", "settings"),
+            ("سجل الترجمات", "clock", "history"),
         ]
-        for i, (label, key) in enumerate(buttons):
-            ttk.Button(actions, text=label,
-                       command=lambda k=key: self.cb[k]()).grid(
+        for i, (label, icon, key) in enumerate(buttons):
+            RoundedButton(actions, text=label, icon=icon,
+                          scale=self.scale, height=56,
+                          entrance_delay=120 + i * 55,
+                          command=lambda k=key: self.cb[k]()).grid(
                 row=1 + i // 2, column=1 - (i % 2), sticky="ew",
-                padx=self._s(3), pady=self._s(3), ipady=self._s(5))
+                padx=self._s(3), pady=self._s(3))
 
         # Last translation preview.
         ttk.Label(frame, text="آخر ترجمة", style="Sub.TLabel").pack(
             anchor="e", pady=(self._s(14), self._s(2)))
-        self._last = tk.Text(frame, height=4, bg=theme.SURFACE,
+        last_card = RoundedCard(frame, scale=self.scale, radius=18,
+                                padding=12)
+        last_card.pack(fill="x")
+        self._last = tk.Text(last_card.body, height=4,
+                             bg=last_card.body.cget("bg"),
                              fg=theme.FG, wrap="word",
                              font=(theme.FONT, 12),
-                             padx=self._s(10), pady=self._s(8),
-                             relief="flat", highlightthickness=1,
-                             highlightbackground=theme.BORDER,
-                             highlightcolor=theme.BORDER)
+                             padx=self._s(6), pady=self._s(4),
+                             relief="flat", highlightthickness=0,
+                             insertbackground=theme.FG)
         self._last.pack(fill="x")
         self._last.insert("end", "لسه مفيش ترجمة. شغّل الترجمة التلقائية "
                                  "أو حدّد منطقة من اللعبة.")
         self._last.configure(state="disabled")
         # Let wheel events over the preview scroll the page, not trap.
         self._bind_mousewheel(self._last)
+        self._bind_wheel_tree(frame)
 
     def _build_footer(self):
         footer = ttk.Frame(self.root, padding=(self._s(20), self._s(8),
@@ -223,12 +261,15 @@ class MainWindow:
         footer.pack(side="bottom", fill="x")
         row = ttk.Frame(footer)
         row.pack(fill="x")
-        ttk.Button(row, text="تصغير للـ Tray",
-                   command=lambda: self.cb["hide_to_tray"]()).pack(
-            side="right", padx=self._s(3))
-        ttk.Button(row, text="خروج",
-                   command=lambda: self.cb["quit"]()).pack(
-            side="left", padx=self._s(3))
+        RoundedButton(row, text="تصغير للـ Tray", icon="tray",
+                      variant="ghost", scale=self.scale, height=44,
+                      font_size=11,
+                      command=lambda: self.cb["hide_to_tray"]()).pack(
+            side="right", padx=self._s(3), fill="x", expand=True)
+        RoundedButton(row, text="خروج", icon="exit", variant="ghost",
+                      scale=self.scale, height=44, font_size=11,
+                      command=lambda: self.cb["quit"]()).pack(
+            side="left", padx=self._s(3), fill="x", expand=True)
         if self.version:
             ttk.Label(row, text=f"Targemly v{self.version}",
                       style="Sub.TLabel").pack(side="left",
@@ -291,58 +332,86 @@ class MainWindow:
             (not self.cfg.first_run_done)
         if not show_guide:
             return
-        box = ttk.LabelFrame(
-            self._guide,
-            text="أول مرة؟ امشِ معايا خطوة خطوة 👇"
-            if setup_status.ready else "قبل ما نبدأ — خطوة تثبيت واحدة",
-            padding=self._s(12))
-        box.pack(fill="x", pady=(0, self._s(8)))
+        card = RoundedCard(self._guide, scale=self.scale, radius=20,
+                           padding=16)
+        card.pack(fill="x", pady=(0, self._s(8)))
+        box = card.body
+        card_bg = box.cget("bg")
+        title = ("أول مرة؟ امشِ معايا خطوة خطوة"
+                 if setup_status.ready
+                 else "قبل ما نبدأ — خطوة تثبيت واحدة")
+        tk.Label(box, text=title, bg=card_bg, fg=theme.PURPLE,
+                 font=(theme.FONT, 12, "bold")).pack(anchor="e",
+                                                      pady=(0, self._s(8)))
         if not setup_status.ready:
-            ttk.Label(box, text=setup_status.headline_ar,
-                      font=(theme.FONT, 13, "bold")).pack(anchor="e")
-            detail = ttk.Label(box, text=setup_status.detail_ar,
-                               style="Sub.TLabel", justify="right")
-            detail.pack(anchor="e", pady=(self._s(2), self._s(8)))
-            self._wrap_labels.append((detail, 88))
-            self._install_btn = ttk.Button(
-                box, text="⬇  ثبّت Tesseract دلوقتي (ضغطة واحدة)",
-                style="Accent.TButton",
+            tk.Label(box, text=setup_status.headline_ar, bg=card_bg,
+                     fg=theme.FG,
+                     font=(theme.FONT, 13, "bold")).pack(anchor="e")
+            detail = tk.Label(box, text=setup_status.detail_ar,
+                              bg=card_bg, fg=theme.MUTED,
+                              font=(theme.FONT, 11), justify="right")
+            detail.pack(anchor="e", pady=(self._s(2), self._s(10)))
+            self._wrap_labels.append((detail, 96))
+            self._install_btn = RoundedButton(
+                box, text="ثبّت Tesseract دلوقتي (ضغطة واحدة)",
+                icon="download", variant="primary", scale=self.scale,
+                height=58, font_size=13, bold=True, bg=card_bg,
                 command=lambda: self.cb["install_tesseract"]())
-            self._install_btn.pack(fill="x", ipady=self._s(6))
-            ttk.Button(box, text="أو افتح صفحة التنزيل بنفسك",
-                       command=lambda: self.cb["open_tesseract_page"]()
-                       ).pack(fill="x", pady=(self._s(4), 0))
+            self._install_btn.pack(fill="x")
+            RoundedButton(
+                box, text="أو افتح صفحة التنزيل بنفسك", icon="globe",
+                variant="ghost", scale=self.scale, height=48,
+                font_size=11, bg=card_bg,
+                command=lambda: self.cb["open_tesseract_page"]()
+                ).pack(fill="x", pady=(self._s(6), 0))
             self._install_status = tk.StringVar(value="")
-            install_lbl = ttk.Label(
-                box, textvariable=self._install_status,
-                style="Sub.TLabel", justify="right")
+            install_lbl = tk.Label(
+                box, textvariable=self._install_status, bg=card_bg,
+                fg=theme.MUTED, font=(theme.FONT, 11), justify="right")
             install_lbl.pack(anchor="e", pady=(self._s(6), 0))
-            self._wrap_labels.append((install_lbl, 88))
+            self._wrap_labels.append((install_lbl, 96))
+            self._bind_wheel_tree(box)
             return
-        for number, title, detail_text in FIRST_RUN_STEPS:
-            row = ttk.Frame(box)
-            row.pack(fill="x", pady=self._s(3))
-            tk.Label(row, text=number, bg=theme.ACCENT,
-                     fg=theme.ACCENT_FG,
-                     font=(theme.FONT, 13, "bold"), width=3,
-                     pady=self._s(4)).pack(side="right",
-                                            padx=(self._s(8), 0))
-            texts = ttk.Frame(row)
+        for number, step_title, detail_text in FIRST_RUN_STEPS:
+            row = tk.Frame(box, bg=card_bg)
+            row.pack(fill="x", pady=self._s(4))
+            # Number in a drawn circle, not a square label.
+            badge = tk.Canvas(row, width=self._s(36), height=self._s(36),
+                              bg=card_bg, highlightthickness=0)
+            badge.pack(side="right", padx=(self._s(10), 0))
+            d = self._s(34)
+            badge.create_oval(1, 1, d, d, fill=theme.ACCENT, outline="")
+            badge.create_text(d / 2 + 1, d / 2 + 1, text=number,
+                              fill=theme.ACCENT_FG,
+                              font=(theme.FONT, 14, "bold"))
+            texts = tk.Frame(row, bg=card_bg)
             texts.pack(side="right", fill="x", expand=True)
-            ttk.Label(texts, text=title,
-                      font=(theme.FONT, 12, "bold")).pack(anchor="e")
-            detail = ttk.Label(texts, text=detail_text,
-                               style="Sub.TLabel", justify="right")
+            tk.Label(texts, text=step_title, bg=card_bg, fg=theme.FG,
+                     font=(theme.FONT, 12, "bold")).pack(anchor="e")
+            detail = tk.Label(texts, text=detail_text, bg=card_bg,
+                              fg=theme.MUTED, font=(theme.FONT, 11),
+                              justify="right")
             detail.pack(anchor="e")
-            self._wrap_labels.append((detail, 130))
-        ttk.Button(box, text="تمام، فهمت ✅",
-                   command=lambda: self.cb["dismiss_guide"]()).pack(
-            fill="x", pady=(self._s(8), 0), ipady=self._s(4))
+            self._wrap_labels.append((detail, 140))
+        RoundedButton(box, text="تمام، فهمت", icon="check",
+                      variant="primary", scale=self.scale, height=52,
+                      bold=True, bg=card_bg,
+                      command=lambda: self.cb["dismiss_guide"]()).pack(
+            fill="x", pady=(self._s(10), 0))
+        self._bind_wheel_tree(box)
+
+    def _bind_wheel_tree(self, widget):
+        """Mouse wheel over any child scrolls the page, never traps."""
+        self._bind_mousewheel(widget)
+        for child in widget.winfo_children():
+            self._bind_wheel_tree(child)
 
     # -- updates from the app -------------------------------------------------
     def refresh(self, *, auto_running: bool, region_ready: bool,
                 setup_status):
-        self._auto_btn.configure(text=auto_button_label(auto_running))
+        self._auto_btn.configure(text=auto_button_label(auto_running),
+                                 icon=auto_button_icon(auto_running))
+        self._pulse.set_active(auto_running)
         self._status.set(status_line(auto_running, region_ready,
                                      setup_status.ready))
         self._render_guide(setup_status)

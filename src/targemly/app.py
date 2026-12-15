@@ -2,7 +2,7 @@
 
 Double-clicking Targemly.exe opens a normal main window with buttons
 (no commands, no sticky overlay). The overlay only appears while
-translating and has clear ✕/— controls. Pipeline: capture -> OCR ->
+translating and has clear close/minimize controls. Pipeline: capture -> OCR ->
 translate -> overlay + history; worker threads talk to the UI thread
 through an event queue so nothing freezes over a game.
 """
@@ -225,7 +225,7 @@ class TargemlyApp:
         )
         self._watcher.start()
         self._refresh_main()
-        self.overlay.set_status("● ترجمة تلقائية شغالة")
+        self.overlay.set_status("ترجمة تلقائية شغالة")
         self.overlay.show(
             "الترجمة التلقائية اشتغلت! أي حوار جديد في المنطقة هيتترجم لوحده. "
             f"للإيقاف: {self.cfg.hotkey_auto}")
@@ -282,7 +282,7 @@ class TargemlyApp:
                 elif kind == "install_done":
                     self.main_window.set_install_status(
                         "التثبيت شغال في الخلفية، دقيقة وهيخلص. "
-                        "بعدها دوس أي زرار ترجمة وهيشتغل على طول ✅")
+                        "بعدها دوس أي زرار ترجمة وهيشتغل على طول")
                     self.root.after(20000, self._refresh_main)
                 elif kind == "install_error":
                     self.main_window.set_install_status(translated)
