@@ -19,6 +19,20 @@ _WIDTH = 760
 _PAD = 26
 _RADIUS = 22
 
+# Clear window controls on the card itself (top-left): ✕ closes the
+# overlay, — hides/minimizes it. Big enough to hit mid-game.
+_CLOSE_BOX = (18, 22, 52, 56)
+_MIN_BOX = (60, 22, 94, 56)
+
+
+def control_at(x: int, y: int) -> str | None:
+    """Which overlay control is at canvas point (x, y)? Pure/testable."""
+    for name, (x0, y0, x1, y1) in (("close", _CLOSE_BOX),
+                                   ("minimize", _MIN_BOX)):
+        if x0 <= x <= x1 and y0 <= y <= y1:
+            return name
+    return None
+
 
 def _lerp_color(c1: str, c2: str, t: float) -> str:
     a = [int(c1[i:i + 2], 16) for i in (1, 3, 5)]
@@ -43,9 +57,11 @@ def _wrap(text: str, font: tkfont.Font, width: int) -> list[str]:
 class Overlay:
     """Draggable rounded gradient translation card floating over the game."""
 
-    def __init__(self, root: tk.Tk, cfg: Config, on_moved=None):
+    def __init__(self, root: tk.Tk, cfg: Config, on_moved=None,
+                 on_close=None):
         self.cfg = cfg
         self.on_moved = on_moved
+        self.on_close = on_close
         self.win = tk.Toplevel(root)
         self.win.title("ترجملي — Targemly")
         self.win.overrideredirect(True)
@@ -67,7 +83,7 @@ class Overlay:
         self._fade_job = None
         self._hide_job = None
         self._drag_offset = (0, 0)
-        self.canvas.bind("<ButtonPress-1>", self._start_drag)
+        self.canvas.bind("<ButtonPress-1>", self._press)
         self.canvas.bind("<B1-Motion>", self._drag)
         self.canvas.bind("<ButtonRelease-1>", self._end_drag)
         self.canvas.bind("<Button-3>", lambda _e: self.hide())
@@ -141,8 +157,15 @@ class Overlay:
         c.create_oval(bx1 - 30, 34, bx1 - 18, 46, fill=theme.CYAN, outline="")
         c.create_text(bx1 - 38, 40, text="ترجملي", anchor="e",
                       fill=theme.FG, font=(theme.FONT, 13, "bold"))
+        # ✕ close / — minimize controls (top-left, always visible).
+        for (x0, y0, x1, y1), glyph in ((_CLOSE_BOX, "✕"),
+                                        (_MIN_BOX, "—")):
+            self._rounded(x0, y0, x1, y1, 10, fill=theme.SURFACE_2,
+                          outline=theme.BORDER)
+            c.create_text((x0 + x1) / 2, (y0 + y1) / 2, text=glyph,
+                          fill=theme.FG, font=(theme.FONT, 14, "bold"))
         if self._status:
-            c.create_text(_PAD + 8, 40, text=self._status, anchor="w",
+            c.create_text(106, 40, text=self._status, anchor="w",
                           fill=theme.CYAN, font=(theme.FONT, 11, "bold"))
         y = 78
         for line in body_lines:
@@ -209,7 +232,19 @@ class Overlay:
             self.win.lift()
             self._fade_in()
 
-    # -- dragging -------------------------------------------------------------
+    # -- dragging / controls --------------------------------------------------
+    def _press(self, event):
+        control = control_at(event.x, event.y)
+        if control == "close":
+            self.hide()
+            if self.on_close:
+                self.on_close()
+            return
+        if control == "minimize":
+            self.hide()
+            return
+        self._start_drag(event)
+
     def _start_drag(self, event):
         self._drag_offset = (event.x_root - self.win.winfo_x(),
                              event.y_root - self.win.winfo_y())

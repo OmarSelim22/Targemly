@@ -9,6 +9,8 @@
 
 ## صور من المشروع | Screenshots
 
+![النافذة الرئيسية](docs/screenshots/main.png)
+
 ![الترجمة فوق اللعبة](docs/screenshots/overlay.png)
 
 ![الإعدادات](docs/screenshots/settings.png)
@@ -17,9 +19,12 @@
 
 ---
 
-## المميزات | Features (v1.0)
+## المميزات | Features (v1.1)
 
+- 🖱️ **من غير كوماندز خالص** — دوس على `Targemly.exe` تفتح نافذة رئيسية بزراير واضحة، بتتصغر عادي وبتتخبى في الـ Tray، والـ Overlay بيظهر بس وقت الترجمة وبيتقفل بزر ✕ واضح
+- 👋 **إرشاد أول تشغيل بالعربي** جوه النافذة خطوة خطوة، ولو Tesseract مش متثبت فيه زرار تثبيت بضغطة واحدة (ونسخة الـ EXE من GitHub Actions بييجي Tesseract مدمج جواها أصلًا)
 - 🔁 **ترجمة تلقائية مستمرة** — حدّد منطقة الحوار مرة، وكل نص جديد يتترجم لوحده (مع Debounce عشان الحوار اللي لسه بيتكتب، وكاش عشان المتكرر يظهر لحظيًا)
+- 🪶 **خفيف على اللعبة** — لو صورة الحوار ما اتغيرتش، الـ OCR بيتلغي تمامًا في الدورة دي وبيشتغل بس لما يظهر نص جديد، فمفيش شغل تقيل شغال على الفاضي وانت بتلعب
 - 🎯 ترجمة فورية لمنطقة محددة أو الشاشة كلها باختصار لوحة مفاتيح عالمي
 - 🪟 Overlay شفاف فوق اللعبة (Always-on-top)، RTL كامل، قابل للسحب ومكانه بيتحفظ
 - ⚙️ **واجهة إعدادات كاملة**: لغة المصدر/الهدف، لغة OCR، حجم الخط، الشفافية، الألوان، مكان الكارت، والاختصارات — كلها قابلة للتعديل وبتتحفظ
@@ -29,14 +34,15 @@
 - 💾 كاش ترجمة دائم على القرص + إعادة محاولة تلقائية لو النت قطع + ترجمة جمل متعددة
 - 🛡️ مبيقعش: لو Tesseract أو النت مش موجودين، بيقولك المشكلة وحلها بدل ما ينهار
 
-## جرّبه على لعبة | Try it on a game
+## جرّبه على لعبة | Try it on a game (من غير كوماندز)
 
-1. ثبّت **Tesseract OCR** من https://github.com/UB-Mannheim/tesseract/wiki (الإعدادات الافتراضية؛ علّم على لغات إضافية لو لعبتك ياباني/كوري).
-2. نزّل `Targemly.exe` من تبويب **Actions** في الـ Repo (أحدث Build → Artifact اسمه `Targemly-Windows`) أو من **Releases**، أو شغّله من الكود (تحت).
-3. خلّي اللعبة **Borderless Windowed** (مش Fullscreen حصري) عشان الـ Overlay يظهر فوقها.
-4. شغّل ترجملي، وبعدين دوس **Ctrl+Shift+A** وحدّد صندوق الحوار بالماوس.
-5. العب عادي — كل حوار جديد هيظهر مترجم فوق اللعبة لوحده. للإيقاف دوس **Ctrl+Shift+A** تاني.
-6. لو الاختصارات ما اشتغلتش جوه اللعبة، شغّل ترجملي **كمسؤول** (Right-click → Run as administrator).
+1. نزّل `Targemly.exe` من تبويب **Actions** في الـ Repo (أحدث Build → Artifact اسمه `Targemly-Windows`) أو من **Releases**.
+2. دوس عليه مرتين — هتفتح **النافذة الرئيسية** على طول. أول مرة هتلاقي إرشاد بالعربي خطوة خطوة جوه النافذة، امشِ معاه.
+3. لو محرك قراءة النص Tesseract مش متثبت عندك، النافذة هتقولك ودوس زرار **«ثبّت Tesseract دلوقتي»** وهيتثبت لوحده. (نسخة GitHub Actions بييجي مدمج جواها، فغالبًا مش هتحتاج الخطوة دي.)
+4. خلّي اللعبة **Borderless Windowed** (مش Fullscreen حصري) عشان الترجمة تظهر فوقها.
+5. دوس **«تحديد منطقة الحوار»** واسحب حوالين صندوق الكلام في اللعبة، وبعدين **«بدء الترجمة التلقائية»**.
+6. صغّر نافذة ترجملي عادي أو اخفيها للـ Tray وكمل لعب — كل حوار جديد هيتترجم لوحده، وكارت الترجمة بيتقفل بزر **✕** أو بيتصغر بزر **—**.
+7. لو الاختصارات ما اشتغلتش جوه اللعبة، شغّل ترجملي **كمسؤول** (Right-click → Run as administrator).
 
 ## التشغيل من الكود على Windows | Run from source
 
@@ -48,17 +54,17 @@ cd Targemly
 py -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements.txt
-py -m targemly
+py run_targemly.py
 ```
 
-> لو `py -m targemly` مقالش حاجة، اتأكد إنك مفعّل الـ venv وجوه فولدر المشروع، أو ثبّت الحزمة: `pip install -e .` وبعدين `targemly`.
+> `run_targemly.py` في جذر المشروع بيظبط مسار `src/` لوحده، فمفيش حاجة اسمها `No module named targemly`. بدائل: `pip install -e .` وبعدين `targemly` أو `py -m targemly`.
 
 ## بناء EXE | Build the EXE
 
-- **محليًا**: دوس مرتين على `build_exe.bat` — هيطلع `dist\Targemly.exe`.
-- **تلقائيًا**: كل Push على `main` بيشغّل GitHub Actions على Windows ويرفع `Targemly.exe` كـ Artifact، وكل Tag بصيغة `v*` بينشره في Release.
+- **محليًا**: دوس مرتين على `build_exe.bat` — بيولّد الأيقونة (`tools/make_icon.py` → `assets/targemly.ico` متعدد المقاسات) وبيبني بـ `targemly.spec` (PyInstaller، ملف واحد، من غير كونسول، بالأيقونة) ويطلع `dist\Targemly.exe`.
+- **تلقائيًا**: كل Push على `main` بيشغّل GitHub Actions على Windows: اختبارات، توليد أيقونة، دمج Tesseract جوه الـ EXE (Best effort)، بناء ورفع `Targemly.exe` كـ Artifact، وكل Tag بصيغة `v*` بينشره في Release.
 
-> ملحوظة: الـ EXE مش بيضمّن Tesseract — لازم يتثبت لوحده (خطوة 1 فوق).
+> لو Tesseract مش مدمج ومش متثبت، ترجملي نفسه بيرشدك بزرار تثبيت بضغطة واحدة في أول تشغيل — مفيش خطوات تقنية على الجيمر.
 
 ## الاختصارات | Hotkeys
 
@@ -71,6 +77,8 @@ py -m targemly
 | `Ctrl+Shift+S` | الإعدادات |
 | `Ctrl+Shift+G` | سجل الترجمات |
 | `Ctrl+Shift+Q` | خروج |
+| زرار ✕ على الكارت | إغلاق كارت الترجمة |
+| زرار — على الكارت | تصغير/إخفاء الكارت |
 | كليك يمين على الكارت | إخفاء |
 | سحب الكارت | نقله (المكان بيتحفظ) |
 
@@ -84,8 +92,14 @@ py -m targemly
 ## هيكل المشروع | Project structure
 
 ```
+run_targemly.py    # Entry point: py run_targemly.py (no PYTHONPATH)
+targemly.spec      # PyInstaller spec (one-file EXE + icon)
+tools/make_icon.py # Generates assets/targemly.ico + icon.png
 src/targemly/
-  app.py           # Hotkeys + tray + pipeline + auto-mode wiring
+  app.py           # Main window + hotkeys + tray + pipeline wiring
+  main_gui.py      # Main window: buttons, first-run Arabic guide
+  setup_check.py   # Tesseract check + one-click installer
+  icon.py          # App icon drawn in code (window/tray/EXE)
   watcher.py       # Continuous watcher: change detection + debounce
   capture.py       # Screen capture (mss, Pillow fallback)
   ocr.py           # Tesseract OCR + preprocessing + friendly errors

@@ -1,8 +1,10 @@
-"""Targemly app v1.0: hotkeys + tray + continuous auto-translate.
+"""Targemly app: main window + hotkeys + tray + auto-translate.
 
-Pipeline: capture -> OCR (preprocessed) -> translate (disk cache, retries)
--> overlay + history. All worker threads talk to the UI thread through an
-event queue, so the overlay never freezes over a game.
+Double-clicking Targemly.exe opens a normal main window with buttons
+(no commands, no sticky overlay). The overlay only appears while
+translating and has clear ✕/— controls. Pipeline: capture -> OCR ->
+translate -> overlay + history; worker threads talk to the UI thread
+through an event queue so nothing freezes over a game.
 """
 from __future__ import annotations
 
@@ -11,13 +13,17 @@ import sys
 import threading
 import tkinter as tk
 
+from . import __version__
 from .capture import Region, capture_region
 from .config import (DEFAULT_CACHE_PATH, DEFAULT_HISTORY_PATH, Config,
                      load_config, save_config)
 from .history import HistoryStore
 from .ocr import OcrUnavailable, extract_text
+from .main_gui import MainWindow
 from .overlay import Overlay, RegionSelector
 from .settings_gui import HistoryWindow, SettingsWindow
+from .setup_check import (check_setup, download_and_launch_installer,
+                          open_tesseract_page)
 from .translate import TranslationUnavailable, Translator
 from .tray import TrayIcon
 from .watcher import AutoWatcher
@@ -29,9 +35,29 @@ class TargemlyApp:
         self.translator = self._make_translator()
         self.history = HistoryStore(DEFAULT_HISTORY_PATH,
                                     self.cfg.history_limit)
-        self.root = tk.Tk()
-        self.root.withdraw()  # only the overlay is visible
-        self.overlay = Overlay(self.root, self.cfg, on_moved=self._on_moved)
+        self.root = tk.Tk()  # normal main window, minimizable
+        self._setup = check_setup(self.cfg.tesseract_cmd)
+        self.overlay = Overlay(self.root, self.cfg, on_moved=self._on_moved,
+                               on_close=self._refresh_main)
+        self.main_window = MainWindow(
+            self.root, self.cfg,
+            callbacks={
+                "toggle_auto": self.toggle_auto,
+                "repick_region": self.repick_watch_region,
+                "select_region": self.select_region,
+                "fullscreen": lambda: self._start_once(None),
+                "toggle_overlay": self.overlay.toggle,
+                "settings": self.open_settings,
+                "history": self.open_history,
+                "hide_to_tray": self.hide_to_tray,
+                "quit": self._shutdown,
+                "install_tesseract": self.install_tesseract,
+                "open_tesseract_page": open_tesseract_page,
+                "dismiss_guide": self._dismiss_guide,
+            },
+            setup_status=self._setup,
+            version=__version__)
+        self.root.protocol("WM_DELETE_WINDOW", self._on_close_window)
         self._events: queue.Queue = queue.Queue()
         self._watcher: AutoWatcher | None = None
         self._watch_region: Region | None = self._region_from_config()
@@ -41,6 +67,7 @@ class TargemlyApp:
             on_settings=lambda: self._put("settings"),
             on_history=lambda: self._put("history"),
             on_quit=lambda: self._put("quit"),
+            on_open_main=lambda: self._put("main"),
         )
 
     # -- helpers ------------------------------------------------------------
@@ -65,6 +92,48 @@ class TargemlyApp:
             save_config(self.cfg)
         except (OSError, ValueError):
             pass
+
+    def _refresh_main(self):
+        self._setup = check_setup(self.cfg.tesseract_cmd)
+        self.main_window.refresh(
+            auto_running=self.auto_running,
+            region_ready=self._watch_region is not None,
+            setup_status=self._setup)
+
+    def _dismiss_guide(self):
+        self.cfg.first_run_done = True
+        try:
+            save_config(self.cfg)
+        except (OSError, ValueError):
+            pass
+        self._refresh_main()
+
+    def hide_to_tray(self):
+        self.main_window.hide()
+
+    def _on_close_window(self):
+        # Closing the main window hides to tray (translation keeps
+        # running); explicit Quit lives in the window/tray menu.
+        if self.cfg.minimize_to_tray and self._tray.running:
+            self.hide_to_tray()
+        else:
+            self._shutdown()
+
+    def install_tesseract(self):
+        """One-click Tesseract install from the first-run guide."""
+        self.main_window.set_install_status(
+            "بنزّل محرك قراءة النص... استنى شوية ⏳")
+
+        def work():
+            try:
+                download_and_launch_installer(
+                    progress=lambda f: self._put(
+                        "install_progress", f"{int(f * 100)}"))
+                self._put("install_done")
+            except RuntimeError as exc:
+                self._put("install_error", str(exc))
+
+        threading.Thread(target=work, daemon=True).start()
 
     def _ocr(self, image) -> str:
         return extract_text(image, self.cfg.ocr_languages,
@@ -107,6 +176,12 @@ class TargemlyApp:
             self._watcher.stop()
             self.overlay.set_status("")
             self.overlay.show("الترجمة التلقائية وقفت.")
+            self._refresh_main()
+            return
+        self._setup = check_setup(self.cfg.tesseract_cmd)
+        if not self._setup.ready:
+            self.main_window.show()
+            self._refresh_main()
             return
         if self._watch_region is None:
             self.overlay.hide()
@@ -145,6 +220,7 @@ class TargemlyApp:
             min_chars=self.cfg.watch_min_chars,
         )
         self._watcher.start()
+        self._refresh_main()
         self.overlay.set_status("● ترجمة تلقائية شغالة")
         self.overlay.show(
             "الترجمة التلقائية اشتغلت! أي حوار جديد في المنطقة هيتترجم لوحده. "
@@ -192,6 +268,20 @@ class TargemlyApp:
                 kind, translated, original = self._events.get_nowait()
                 if kind == "show":
                     self.overlay.show(translated, original)
+                    self.main_window.show_translation(translated, original)
+                    self._refresh_main()
+                elif kind == "main":
+                    self.main_window.show()
+                elif kind == "install_progress":
+                    self.main_window.set_install_status(
+                        f"بنزّل محرك قراءة النص... {translated}% ⏳")
+                elif kind == "install_done":
+                    self.main_window.set_install_status(
+                        "التثبيت شغال في الخلفية، دقيقة وهيخلص. "
+                        "بعدها دوس أي زرار ترجمة وهيشتغل على طول ✅")
+                    self.root.after(20000, self._refresh_main)
+                elif kind == "install_error":
+                    self.main_window.set_install_status(translated)
                 elif kind == "region":
                     self.select_region()
                 elif kind == "fullscreen":
@@ -248,13 +338,9 @@ class TargemlyApp:
 
     def run(self):
         self._register_hotkeys()
-        tray_ok = self._tray.start()
-        tray_note = " أيقونة ترجملي موجودة جنب الساعة." if tray_ok else ""
-        self.overlay.show(
-            f"ترجملي جاهز! {self.cfg.hotkey_region} لتحديد حوار، "
-            f"{self.cfg.hotkey_auto} للترجمة التلقائية المستمرة، "
-            f"{self.cfg.hotkey_settings} للإعدادات.{tray_note}",
-            "Targemly is ready.")
+        self._tray.start()
+        self._refresh_main()
+        self.main_window.show()
         self.root.after(80, self._poll_events)
         self.root.mainloop()
 

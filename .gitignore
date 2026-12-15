@@ -7,3 +7,10 @@ venv/
 dist/
 build/
 .targemly/
+
+# Generated at build time (tools/make_icon.py) / bundled OCR
+assets/targemly.ico
+assets/icon.png
+tesseract/
+tesseract-extract/
+tesseract-setup.exe

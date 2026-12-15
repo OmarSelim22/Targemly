@@ -9,17 +9,8 @@ import threading
 
 
 def _make_icon_image():
-    from PIL import Image, ImageDraw
-
-    img = Image.new("RGBA", (64, 64), (11, 16, 32, 255))
-    draw = ImageDraw.Draw(img)
-    draw.rounded_rectangle([4, 4, 60, 60], radius=12,
-                           outline=(34, 211, 238, 255), width=4)
-    # Speech-bubble-ish "ت" substitute: simple bars suggesting text lines.
-    draw.rectangle([16, 20, 48, 26], fill=(34, 211, 238, 255))
-    draw.rectangle([22, 32, 48, 38], fill=(255, 255, 255, 255))
-    draw.rectangle([28, 44, 48, 50], fill=(255, 255, 255, 255))
-    return img
+    from .icon import make_icon_image
+    return make_icon_image(64)
 
 
 class TrayIcon:
@@ -30,8 +21,9 @@ class TrayIcon:
     """
 
     def __init__(self, on_toggle_overlay, on_toggle_auto, on_settings,
-                 on_history, on_quit):
+                 on_history, on_quit, on_open_main=None):
         self._callbacks = {
+            "main": on_open_main or (lambda: None),
             "toggle": on_toggle_overlay,
             "auto": on_toggle_auto,
             "settings": on_settings,
@@ -48,6 +40,9 @@ class TrayIcon:
             return False
         try:
             menu = pystray.Menu(
+                pystray.MenuItem("فتح نافذة ترجملي",
+                                 lambda *_a: self._callbacks["main"](),
+                                 default=True),
                 pystray.MenuItem("إظهار/إخفاء الترجمة",
                                  lambda *_a: self._callbacks["toggle"]()),
                 pystray.MenuItem("تشغيل/إيقاف الترجمة التلقائية",
@@ -68,6 +63,10 @@ class TrayIcon:
                                         name="targemly-tray")
         self._thread.start()
         return True
+
+    @property
+    def running(self) -> bool:
+        return self._icon is not None
 
     def stop(self):
         if self._icon is not None:

@@ -22,10 +22,10 @@ _WINDOWS_TESSERACT_PATHS = [
 
 INSTALL_HINT = (
     "محرك قراءة النص (Tesseract OCR) مش متثبت.\n"
-    "ثبّته من: https://github.com/UB-Mannheim/tesseract/wiki\n"
-    "وبعدين شغّل ترجملي تاني.\n\n"
-    "Tesseract OCR is not installed. Install it from "
-    "https://github.com/UB-Mannheim/tesseract/wiki and restart Targemly."
+    "افتح نافذة ترجملي الرئيسية ودوس زرار «ثبّت Tesseract دلوقتي» "
+    "وهيتثبت لوحده.\n\n"
+    "Tesseract OCR is not installed. Open the Targemly main window and "
+    "press the one-click install button."
 )
 
 LANGUAGE_HINT = (
@@ -43,9 +43,30 @@ class OcrUnavailable(RuntimeError):
     pack is missing."""
 
 
+def bundled_tesseract() -> str | None:
+    """Tesseract shipped inside the EXE bundle / next to the app."""
+    import sys
+    candidates = []
+    bundle = getattr(sys, "_MEIPASS", None)
+    if bundle:
+        candidates += [Path(bundle) / "tesseract" / "tesseract.exe",
+                       Path(bundle) / "tesseract.exe"]
+    exe_dir = Path(sys.executable).resolve().parent
+    candidates.append(exe_dir / "tesseract" / "tesseract.exe")
+    candidates.append(Path(__file__).resolve().parents[2]
+                      / "tesseract" / "tesseract.exe")
+    for candidate in candidates:
+        if candidate.exists():
+            return str(candidate)
+    return None
+
+
 def find_tesseract(configured: str = "") -> str | None:
     if configured and Path(configured).exists():
         return configured
+    bundled = bundled_tesseract()
+    if bundled:
+        return bundled
     found = shutil.which("tesseract")
     if found:
         return found

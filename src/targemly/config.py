@@ -80,6 +80,8 @@ class Config:
     auto_hide_seconds: int = 0
     cache_size: int = 2000
     history_limit: int = 500
+    first_run_done: bool = False
+    minimize_to_tray: bool = True
     extra: dict = field(default_factory=dict)
 
     def validate(self) -> "Config":
